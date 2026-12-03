@@ -274,8 +274,10 @@
         statusEl.textContent = "Arahkan kamera ke kode QR voucher";
         scanning = true;
         requestAnimationFrame(tick);
-      } catch (err) {
-        statusEl.innerHTML = "Kamera tidak dapat diakses.<br>Pastikan dibuka lewat <b>Chrome</b> atau gunakan <b>Pilih Galeri</b>.";
+  } catch (err) {
+        statusEl.innerHTML = "⚠️ Error Kamera: <b>" + err.name + "</b><br>" +
+          "<a href='intent://rejahabibi.github.io/qr-scanner/#Intent;scheme=https;package=com.android.chrome;end' " +
+          "style='color:#00e676; font-weight:bold; text-decoration:underline;'>Ketuk untuk buka di Chrome</a>";
       }
     }
 
