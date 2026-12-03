@@ -425,6 +425,16 @@
             encodeURIComponent(code);
         }
       }
+      // Fungsi pengalihan ke Google Chrome melalui jembatan lokal MikroTik (rhnet.id/qr.html)
+      function bukaDiChromeTerikat() {
+        const isIOS =
+          /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        const targetUrl = isIOS
+          ? "googlechrome://rhnet.id/qr.html"
+          : "intent://rhnet.id/qr.html#Intent;scheme=http;package=com.android.chrome;action=android.intent.action.VIEW;end";
+
+        window.location.href = targetUrl;
+      }
 
       async function startCamera() {
         if (currentStream) {
