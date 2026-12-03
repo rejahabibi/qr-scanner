@@ -390,7 +390,7 @@
     if (code.startsWith("http://") || code.startsWith("https://")) {
       window.location.href = code;
     } else {
-      // PERBAIKAN 1: Tambahkan /login?username= agar tidak "Situs tidak dapat dijangkau"
+      // Diperbaiki: Menggunakan path /login?username= agar tidak error "Situs tidak dapat dijangkau"
       window.location.href =
         "http://rhnet.id" +
         encodeURIComponent(code) +
@@ -439,14 +439,16 @@
       scanning = true;
       setTimeout(tick, 250);
     } catch (err) {
-      // PERBAIKAN 2: Arahkan ke URL lengkap scanner Anda, bukan https://github.io
-      const scannerUrl = "https://rejahabibi.github.io/qr-scanner/";
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const chromeIntent = isIOS
+        ? "googlechromes://rejahabibi.github.io/qr-scanner/"
+        : "intent://rejahabibi.github.io/qr-scanner/#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;end";
+
       statusEl.innerHTML =
         "Kamera diblokir oleh pop-up Wi-Fi.<br>" +
-        "<a href='" + scannerUrl + "' target='_blank' rel='noopener noreferrer' " +
-        "onclick=\"if(navigator.clipboard){navigator.clipboard.writeText('" + scannerUrl + "');} this.innerText='Membuka... (Link Disalin)';\" " +
+        "<a href='" + chromeIntent + "' " +
         "style='display:inline-block; margin-top:8px; padding:6px 14px; background:#00e676; color:#000; border-radius:20px; font-weight:bold; text-decoration:none;'>" +
-        "Buka di Browser / Chrome</a><br>"
+        "Buka di Google Chrome</a><br>";
     }
   }
 
@@ -558,6 +560,7 @@
 
   document.addEventListener("DOMContentLoaded", startCamera);
 </script>
+
 
   </body>
 </html>
