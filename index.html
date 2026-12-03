@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pindai QR Voucher</title>
-  <script src="https://unpkg.com"></script>
+  <!-- Library ringan pembaca QR langsung dari video/canvas -->
+  <script src="https://jsdelivr.net"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -23,7 +24,6 @@
       overflow: hidden;
     }
 
-    /* HEADER ALA M-BANKING */
     .header {
       display: flex;
       align-items: center;
@@ -50,7 +50,6 @@
     .header-title {
       font-size: 1.05rem;
       font-weight: 600;
-      letter-spacing: 0.3px;
     }
 
     .badge-qris {
@@ -59,10 +58,9 @@
       border-radius: 20px;
       font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.5px;
     }
 
-    /* AREA KAMERA UTAMA */
+    /* AREA KAMERA LANGSUNG */
     .scanner-container {
       position: relative;
       flex: 1;
@@ -71,29 +69,20 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      background: #000;
     }
 
-    #reader {
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      border: none !important;
+    #cameraFeed {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       z-index: 1;
     }
 
-    #reader video {
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: cover !important;
-      display: block !important;
-    }
-
-    #qr-shaded-region, #reader__dashboard_section_csr, #reader__header_message {
-      display: none !important;
-    }
-
-    /* OVERLAY BINGKAI FOKUS QRIS */
+    /* OVERLAY BINGKAI FOKUS M-BANKING */
     .scan-overlay {
       position: relative;
       z-index: 10;
@@ -107,10 +96,10 @@
 
     .scan-box {
       position: relative;
-      width: 250px;
-      height: 250px;
+      width: 245px;
+      height: 245px;
       border-radius: 26px;
-      box-shadow: 0 0 0 9999px rgba(11, 14, 20, 0.65);
+      box-shadow: 0 0 0 9999px rgba(11, 14, 20, 0.6);
     }
 
     .corner {
@@ -124,7 +113,6 @@
     .bl { bottom: -2px; left: -2px; border-right: none; border-top: none; border-bottom-left-radius: 22px; }
     .br { bottom: -2px; right: -2px; border-left: none; border-top: none; border-bottom-right-radius: 22px; }
 
-    /* GARIS LASER PEMINDAI */
     .laser {
       position: absolute;
       left: 14px;
@@ -138,7 +126,7 @@
 
     @keyframes scanMove {
       0%, 100% { top: 18px; opacity: 0.4; }
-      50% { top: 228px; opacity: 1; }
+      50% { top: 222px; opacity: 1; }
     }
 
     .scan-hint {
@@ -155,17 +143,15 @@
       line-height: 1.4;
     }
 
-    /* PANEL KONTROL BAWAH ALA M-BANKING */
     .bottom-panel {
       background: #131722;
-      padding: 20px 24px 28px;
+      padding: 18px 24px 26px;
       border-top-left-radius: 26px;
       border-top-right-radius: 26px;
       display: flex;
       justify-content: space-around;
       align-items: center;
       z-index: 20;
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
     }
 
     .action-btn {
@@ -190,18 +176,11 @@
       align-items: center;
       justify-content: center;
       color: #00e676;
-      transition: transform 0.15s ease;
-    }
-
-    .action-btn:active .action-icon {
-      transform: scale(0.92);
-      background: #283147;
     }
   </style>
 </head>
 <body>
 
-  <!-- HEADER -->
   <div class="header">
     <button class="btn-back" onclick="window.location.href='http://rhnet.id'" aria-label="Kembali">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -213,9 +192,11 @@
     <div class="badge-qris">RHNET QR</div>
   </div>
 
-  <!-- KAMERA & BINGKAI SCANNER -->
   <div class="scanner-container">
-    <div id="reader"></div>
+    <!-- ELEMEN VIDEO KAMERA LANGSUNG -->
+    <video id="cameraFeed" autoplay playsinline muted></video>
+    <canvas id="qrCanvas" style="display: none;"></canvas>
+
     <div class="scan-overlay">
       <div class="scan-box">
         <div class="corner tl"></div>
@@ -224,11 +205,10 @@
         <div class="corner br"></div>
         <div class="laser"></div>
       </div>
-      <div class="scan-hint" id="statusText">Arahkan kamera ke kode QR voucher</div>
+      <div class="scan-hint" id="statusText">Meminta izin kamera...</div>
     </div>
   </div>
 
-  <!-- KONTROL BAWAH -->
   <div class="bottom-panel">
     <button class="action-btn" onclick="switchCamera()">
       <div class="action-icon">
@@ -255,57 +235,97 @@
   </div>
 
   <script>
-    let html5QrCode;
-    let currentFacingMode = "environment";
+    const video = document.getElementById("cameraFeed");
+    const canvas = document.getElementById("qrCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const statusEl = document.getElementById("statusText");
 
-    function onScanSuccess(decodedText) {
-      document.getElementById("statusText").textContent = "QR Terdeteksi! Memproses login...";
-      html5QrCode.stop().then(() => {
-        if (decodedText.startsWith("http://") || decodedText.startsWith("https://")) {
-          window.location.href = decodedText;
-        } else {
-          window.location.href = "http://rhnet.id" + encodeURIComponent(decodedText) + "&password=" + encodeURIComponent(decodedText);
-        }
-      });
+    let currentStream = null;
+    let useBackCamera = true;
+    let scanning = false;
+
+    function handleQrResult(code) {
+      scanning = false;
+      statusEl.textContent = "QR Terdeteksi! Memproses login...";
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+      if (code.startsWith("http://") || code.startsWith("https://")) {
+        window.location.href = code;
+      } else {
+        window.location.href = "http://rhnet.id" + encodeURIComponent(code) + "&password=" + encodeURIComponent(code);
+      }
     }
 
-    function startScanner() {
-      const statusEl = document.getElementById("statusText");
-      html5QrCode = new Html5Qrcode("reader");
-      html5QrCode.start(
-        { facingMode: currentFacingMode },
-        { fps: 15, qrbox: { width: 220, height: 220 } },
-        onScanSuccess
-      ).then(() => {
+    async function startCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+
+      try {
+        const constraints = {
+          video: { facingMode: useBackCamera ? { ideal: "environment" } : "user" },
+          audio: false
+        };
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = currentStream;
+        await video.play();
+
         statusEl.textContent = "Arahkan kamera ke kode QR voucher";
-      }).catch(() => {
-        statusEl.innerHTML = "Kamera diblokir pop-up WiFi.<br>Gunakan <b>Pilih Galeri</b> atau buka di Chrome.";
-      });
+        scanning = true;
+        requestAnimationFrame(tick);
+      } catch (err) {
+        statusEl.innerHTML = "Kamera tidak dapat diakses.<br>Pastikan dibuka lewat <b>Chrome</b> atau gunakan <b>Pilih Galeri</b>.";
+      }
+    }
+
+    function tick() {
+      if (!scanning) return;
+      if (video.readyState === video.HAVE_ENOUGH_DATA && typeof jsQR !== "undefined") {
+        canvas.height = video.videoHeight;
+        canvas.width = video.videoWidth;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const qr = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: "dontInvert"
+        });
+        if (qr && qr.data) {
+          handleQrResult(qr.data);
+          return;
+        }
+      }
+      requestAnimationFrame(tick);
     }
 
     function switchCamera() {
-      if (html5QrCode) {
-        html5QrCode.stop().then(() => {
-          currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
-          startScanner();
-        }).catch(() => startScanner());
-      }
+      useBackCamera = !useBackCamera;
+      startCamera();
     }
 
     function scanFromFile(input) {
-      if (input.files && input.files[0]) {
-        const statusEl = document.getElementById("statusText");
-        statusEl.textContent = "Membaca gambar QR...";
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-        html5QrCode.scanFile(input.files[0], true)
-          .then(onScanSuccess)
-          .catch(() => {
+      if (!input.files || !input.files[0]) return;
+      statusEl.textContent = "Membaca gambar QR...";
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const qr = jsQR(imageData.data, imageData.width, imageData.height);
+          if (qr && qr.data) {
+            handleQrResult(qr.data);
+          } else {
             statusEl.textContent = "Kode QR tidak ditemukan pada gambar";
-          });
-      }
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
     }
 
-    document.addEventListener("DOMContentLoaded", startScanner);
+    document.addEventListener("DOMContentLoaded", startCamera);
   </script>
 </body>
 </html>
