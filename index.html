@@ -359,208 +359,232 @@
 
     <!-- LOGIKA PEMINDAI QR -->
     <script>
-  const video = document.getElementById("cameraFeed");
-  const canvas = document.getElementById("qrCanvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const statusEl = document.getElementById("statusText");
-
-  let currentStream = null;
-  let useBackCamera = true;
-  let scanning = false;
-  let torchOn = false;
-  let barcodeDetector = null;
-
-  if ("BarcodeDetector" in window) {
-    barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
-  }
-
-  function handleQrResult(code) {
-    scanning = false;
-    if (navigator.vibrate) {
-      navigator.vibrate(150);
-    }
-    statusEl.innerHTML = "QR Terbaca!";
-
-    if (currentStream) {
-      currentStream.getTracks().forEach(function (track) {
-        track.stop();
+      // 1. Jika halaman sempat tertahan status "offline/terikat" saat perpindahan tab Chrome,
+      // otomatis muat ulang halaman begitu Android mengikat rute Wi-Fi
+      window.addEventListener("online", function () {
+        window.location.reload();
       });
-    }
 
-    if (code.startsWith("http://") || code.startsWith("https://")) {
-      window.location.href = code;
-    } else {
-      // Diperbaiki: Menggunakan path /login?username= agar tidak error "Situs tidak dapat dijangkau"
-      window.location.href =
-        "http://rhnet.id" +
-        encodeURIComponent(code) +
-        "&password=" +
-        encodeURIComponent(code);
-    }
-  }
+      // 2. Pengalihan ke Google Chrome yang aman dari Wi-Fi terikat
+      function bukaDiChromeTerikat() {
+        var currentUrl = "rejahabibi.github.io/qr-scanner/?v=" + Date.now();
+        var isIOS =
+          /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 
-  async function startCamera() {
-    if (currentStream) {
-      currentStream.getTracks().forEach(function (track) {
-        track.stop();
-      });
-    }
-    torchOn = false;
+        var intentUrl = isIOS
+          ? "googlechromes://" + currentUrl
+          : "intent://" +
+            currentUrl +
+            "#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;end";
 
-    try {
-      const constraints = {
-        video: {
-          facingMode: useBackCamera ? { ideal: "environment" } : "user",
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      };
-
-      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-      video.setAttribute("playsinline", "true");
-      video.setAttribute("muted", "true");
-      video.srcObject = currentStream;
-      await video.play();
-
-      const track = currentStream.getVideoTracks()[0];
-      const capabilities = track.getCapabilities ? track.getCapabilities() : {};
-      document.getElementById("torchBtn").style.display = capabilities.torch
-        ? "flex"
-        : "none";
-
-      if (!barcodeDetector && typeof jsQR === "undefined") {
-        statusEl.innerHTML =
-          "⚠️ File <b>jsQR.min.js</b> belum ada di repository.";
-        return;
+        // Pastikan rute Walled Garden ke GitHub sudah merespons sebelum melempar ke Chrome
+        fetch("https://github.io", {
+          mode: "no-cors",
+          cache: "no-store",
+        }).finally(function () {
+          window.location.href = intentUrl;
+        });
       }
 
-      statusEl.textContent = "Arahkan kode QR ke dalam kotak";
-      scanning = true;
-      setTimeout(tick, 250);
-    } catch (err) {
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-      const chromeIntent = isIOS
-        ? "googlechromes://rejahabibi.github.io/qr-scanner/"
-        : "intent://rejahabibi.github.io/qr-scanner/#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;end";
+      const video = document.getElementById("cameraFeed");
+      const canvas = document.getElementById("qrCanvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const statusEl = document.getElementById("statusText");
 
-      statusEl.innerHTML =
-        "Kamera diblokir oleh pop-up Wi-Fi.<br>" +
-        "<a href='" + chromeIntent + "' " +
-        "style='display:inline-block; margin-top:8px; padding:6px 14px; background:#00e676; color:#000; border-radius:20px; font-weight:bold; text-decoration:none;'>" +
-        "Buka di Google Chrome</a><br>";
-    }
-  }
+      let currentStream = null;
+      let useBackCamera = true;
+      let scanning = false;
+      let torchOn = false;
+      let barcodeDetector = null;
 
-  async function tick() {
-    if (!scanning) {
-      return;
-    }
-    if (video.readyState === video.HAVE_ENOUGH_DATA) {
-      if (barcodeDetector) {
+      if ("BarcodeDetector" in window) {
+        barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+      }
+
+      function handleQrResult(code) {
+        scanning = false;
+        if (navigator.vibrate) {
+          navigator.vibrate(150);
+        }
+        statusEl.innerHTML = "QR Terbaca!";
+
+        if (currentStream) {
+          currentStream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+        }
+
+        if (code.startsWith("http://") || code.startsWith("https://")) {
+          window.location.href = code;
+        } else {
+          // Diperbaiki: Menggunakan path /login?username= agar tidak error "Situs tidak dapat dijangkau"
+          window.location.href =
+            "http://rhnet.id" +
+            encodeURIComponent(code) +
+            "&password=" +
+            encodeURIComponent(code);
+        }
+      }
+
+      async function startCamera() {
+        if (currentStream) {
+          currentStream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+        }
+        torchOn = false;
+
         try {
-          const barcodes = await barcodeDetector.detect(video);
-          if (barcodes.length > 0 && barcodes[0].rawValue) {
-            handleQrResult(barcodes[0].rawValue);
+          const constraints = {
+            video: {
+              facingMode: useBackCamera ? { ideal: "environment" } : "user",
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          };
+
+          currentStream =
+            await navigator.mediaDevices.getUserMedia(constraints);
+          video.setAttribute("playsinline", "true");
+          video.setAttribute("muted", "true");
+          video.srcObject = currentStream;
+          await video.play();
+
+          const track = currentStream.getVideoTracks()[0];
+          const capabilities = track.getCapabilities
+            ? track.getCapabilities()
+            : {};
+          document.getElementById("torchBtn").style.display = capabilities.torch
+            ? "flex"
+            : "none";
+
+          if (!barcodeDetector && typeof jsQR === "undefined") {
+            statusEl.innerHTML =
+              "⚠️ File <b>jsQR.min.js</b> belum ada di repository.";
             return;
           }
-        } catch (e) {}
+
+          statusEl.textContent = "Arahkan kode QR ke dalam kotak";
+          scanning = true;
+          setTimeout(tick, 250);
+        } catch (err) {
+          statusEl.innerHTML =
+            "⚠️ Kamera diblokir oleh pop-up Wi-Fi.<br>" +
+            "<button type='button' onclick='bukaDiChromeTerikat()' " +
+            "style='display:inline-block; margin-top:8px; padding:8px 16px; background:#00e676; color:#000; border:none; border-radius:20px; font-weight:bold; cursor:pointer;'>" +
+            "Buka di Google Chrome</button><br>" +
+            "<span style='font-size:0.75rem; color:#9ca3af;'>Atau gunakan tombol <b>Pilih Galeri</b> di bawah</span>";
+        }
       }
-      if (typeof jsQR !== "undefined") {
-        const vw = video.videoWidth;
-        const vh = video.videoHeight;
-        const size = Math.floor(Math.min(vw, vh) * 0.75);
-        const sx = Math.floor((vw - size) / 2);
-        const sy = Math.floor((vh - size) / 2);
-        canvas.width = 450;
-        canvas.height = 450;
-        ctx.drawImage(video, sx, sy, size, size, 0, 0, 450, 450);
-        const imageData = ctx.getImageData(0, 0, 450, 450);
-        const qr = jsQR(imageData.data, 450, 450, {
-          inversionAttempts: "attemptBoth",
-        });
-        if (qr && qr.data) {
-          handleQrResult(qr.data);
+
+      async function tick() {
+        if (!scanning) {
           return;
         }
-      }
-    }
-    setTimeout(function () {
-      requestAnimationFrame(tick);
-    }, 80);
-  }
-
-  function switchCamera() {
-    useBackCamera = !useBackCamera;
-    startCamera();
-  }
-
-  async function toggleTorch() {
-    if (!currentStream) {
-      return;
-    }
-    const track = currentStream.getVideoTracks()[0];
-    torchOn = !torchOn;
-    try {
-      await track.applyConstraints({
-        advanced: [{ torch: torchOn }],
-      });
-    } catch (e) {}
-  }
-
-  function scanFromFile(input) {
-    if (!input.files || !input.files[0]) {
-      return;
-    }
-    statusEl.textContent = "Membaca gambar QR...";
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      const img = new Image();
-      img.onload = async function () {
-        if (barcodeDetector) {
-          try {
-            const barcodes = await barcodeDetector.detect(img);
-            if (barcodes.length > 0 && barcodes[0].rawValue) {
-              handleQrResult(barcodes[0].rawValue);
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          if (barcodeDetector) {
+            try {
+              const barcodes = await barcodeDetector.detect(video);
+              if (barcodes.length > 0 && barcodes[0].rawValue) {
+                handleQrResult(barcodes[0].rawValue);
+                return;
+              }
+            } catch (e) {}
+          }
+          if (typeof jsQR !== "undefined") {
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const size = Math.floor(Math.min(vw, vh) * 0.75);
+            const sx = Math.floor((vw - size) / 2);
+            const sy = Math.floor((vh - size) / 2);
+            canvas.width = 450;
+            canvas.height = 450;
+            ctx.drawImage(video, sx, sy, size, size, 0, 0, 450, 450);
+            const imageData = ctx.getImageData(0, 0, 450, 450);
+            const qr = jsQR(imageData.data, 450, 450, {
+              inversionAttempts: "attemptBoth",
+            });
+            if (qr && qr.data) {
+              handleQrResult(qr.data);
               return;
             }
-          } catch (err) {}
-        }
-        if (typeof jsQR !== "undefined") {
-          let w = img.width;
-          let h = img.height;
-          const maxDim = 800;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
           }
-          canvas.width = w;
-          canvas.height = h;
-          ctx.drawImage(img, 0, 0, w, h);
-          const imageData = ctx.getImageData(0, 0, w, h);
-          const qr = jsQR(imageData.data, w, h, {
-            inversionAttempts: "attemptBoth",
+        }
+        setTimeout(function () {
+          requestAnimationFrame(tick);
+        }, 80);
+      }
+
+      function switchCamera() {
+        useBackCamera = !useBackCamera;
+        startCamera();
+      }
+
+      async function toggleTorch() {
+        if (!currentStream) {
+          return;
+        }
+        const track = currentStream.getVideoTracks()[0];
+        torchOn = !torchOn;
+        try {
+          await track.applyConstraints({
+            advanced: [{ torch: torchOn }],
           });
-          if (qr && qr.data) {
-            handleQrResult(qr.data);
-            return;
-          }
+        } catch (e) {}
+      }
+
+      function scanFromFile(input) {
+        if (!input.files || !input.files[0]) {
+          return;
         }
-        statusEl.textContent = "Kode QR tidak ditemukan pada gambar";
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(input.files[0]);
-  }
+        statusEl.textContent = "Membaca gambar QR...";
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = async function () {
+            if (barcodeDetector) {
+              try {
+                const barcodes = await barcodeDetector.detect(img);
+                if (barcodes.length > 0 && barcodes[0].rawValue) {
+                  handleQrResult(barcodes[0].rawValue);
+                  return;
+                }
+              } catch (err) {}
+            }
+            if (typeof jsQR !== "undefined") {
+              let w = img.width;
+              let h = img.height;
+              const maxDim = 800;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              canvas.width = w;
+              canvas.height = h;
+              ctx.drawImage(img, 0, 0, w, h);
+              const imageData = ctx.getImageData(0, 0, w, h);
+              const qr = jsQR(imageData.data, w, h, {
+                inversionAttempts: "attemptBoth",
+              });
+              if (qr && qr.data) {
+                handleQrResult(qr.data);
+                return;
+              }
+            }
+            statusEl.textContent = "Kode QR tidak ditemukan pada gambar";
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
 
-  document.addEventListener("DOMContentLoaded", startCamera);
-</script>
-
-
+      document.addEventListener("DOMContentLoaded", startCamera);
+    </script>
   </body>
 </html>
