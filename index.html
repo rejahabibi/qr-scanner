@@ -441,10 +441,11 @@
         } catch (err) {
           statusEl.innerHTML =
             "⚠️ Kamera diblokir oleh pop-up Wi-Fi.<br>" +
-            "<a href='intent://rejahabibi.github.io/qr-scanner/#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=https%3A%2F%2Frejahabibi.github.io%2Fqr-scanner%2F;end' " +
+            "<a href='https://github.io' target='_blank' rel='noopener noreferrer' " +
+            "onclick=\"if(navigator.clipboard){navigator.clipboard.writeText('https://github.io');} this.innerText='Membuka... (Link Disalin)';\" " +
             "style='display:inline-block; margin-top:8px; padding:6px 14px; background:#00e676; color:#000; border-radius:20px; font-weight:bold; text-decoration:none;'>" +
             "Buka di Browser / Chrome</a><br>" +
-            "<span style='font-size:0.75rem; color:#9ca3af;'>Atau gunakan tombol <b>Pilih Galeri</b> di bawah</span>";
+            "<span style='font-size:0.75rem; color:#9ca3af;'>Jika tidak terbuka otomatis, buka <b>Chrome/Safari</b> lalu tempel link, atau gunakan <b>Pilih Galeri</b></span>";
         }
       }
       async function tick() {
