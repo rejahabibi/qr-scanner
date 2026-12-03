@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Pindai QR Voucher - RHNET</title>
+    <script src="./jsQR.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
+      }
+
+      body {
+        background-color: #0b0e14;
+        color: #ffffff;
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* HEADER ALA M-BANKING */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        background: rgba(11, 14, 20, 0.85);
+        backdrop-filter: blur(12px);
+        z-index: 20;
+      }
+
+      .btn-back {
+        background: rgba(255, 255, 255, 0.12);
+        border: none;
+        color: #ffffff;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .header-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+      }
+
+      .badge-qris {
+        background: linear-gradient(135deg, #00c853, #009624);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+
+      /* AREA KAMERA UTAMA */
+      .scanner-container {
+        position: relative;
+        flex: 1;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background-color: #000000;
+      }
+
+      #cameraFeed {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 1;
+      }
+
+      /* BINGKAI FOKUS PEMINDAI */
+      .scan-overlay {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        width: 100%;
+        height: 100%;
+        padding: 0 20px;
+      }
+
+      .scan-box {
+        position: relative;
+        width: 245px;
+        height: 245px;
+        border-radius: 26px;
+        border: 1px solid rgba(0, 230, 118, 0.35);
+        background: transparent;
+      }
+
+      .corner {
+        position: absolute;
+        width: 38px;
+        height: 38px;
+        border: 4px solid #00e676;
+      }
+
+      .tl {
+        top: -2px;
+        left: -2px;
+        border-right: none;
+        border-bottom: none;
+        border-top-left-radius: 22px;
+      }
+
+      .tr {
+        top: -2px;
+        right: -2px;
+        border-left: none;
+        border-bottom: none;
+        border-top-right-radius: 22px;
+      }
+
+      .bl {
+        bottom: -2px;
+        left: -2px;
+        border-right: none;
+        border-top: none;
+        border-bottom-left-radius: 22px;
+      }
+
+      .br {
+        bottom: -2px;
+        right: -2px;
+        border-left: none;
+        border-top: none;
+        border-bottom-right-radius: 22px;
+      }
+
+      /* ANIMASI GARIS LASER */
+      .laser {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, #00e676, transparent);
+        box-shadow: 0 0 14px #00e676;
+        border-radius: 4px;
+        animation: scanMove 2.2s infinite ease-in-out;
+      }
+
+      @keyframes scanMove {
+        0%,
+        100% {
+          top: 18px;
+          opacity: 0.4;
+        }
+        50% {
+          top: 222px;
+          opacity: 1;
+        }
+      }
+
+      .scan-hint {
+        margin-top: 26px;
+        background: rgba(20, 25, 35, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        padding: 10px 18px;
+        border-radius: 24px;
+        font-size: 0.82rem;
+        color: #e2e8f0;
+        text-align: center;
+        pointer-events: auto;
+        max-width: 320px;
+        line-height: 1.4;
+      }
+
+      /* PANEL TOMBOL BAWAH */
+      .bottom-panel {
+        background-color: #131722;
+        padding: 18px 24px 26px;
+        border-top-left-radius: 26px;
+        border-top-right-radius: 26px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        z-index: 20;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+      }
+
+      .action-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        background: none;
+        border: none;
+        color: #cbd5e1;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+
+      .action-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background-color: #1e2536;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #00e676;
+        transition: transform 0.15s ease;
+      }
+
+      .action-btn:active .action-icon {
+        transform: scale(0.92);
+        background-color: #283147;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- HEADER -->
+    <div class="header">
+      <button
+        class="btn-back"
+        onclick="window.location.href = 'http://rhnet.id'"
+        aria-label="Kembali"
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M19 12H5"></path>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="header-title">Pindai Kode QR</div>
+      <div class="badge-qris">RHNET QR</div>
+    </div>
+
+    <!-- KAMERA & BINGKAI SCANNER -->
+    <div class="scanner-container">
+      <video id="cameraFeed" autoplay playsinline muted></video>
+      <canvas id="qrCanvas" style="display: none"></canvas>
+
+      <div class="scan-overlay">
+        <div class="scan-box">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div class="laser"></div>
+        </div>
+        <div class="scan-hint" id="statusText">Menyiapkan kamera...</div>
+      </div>
+    </div>
+
+    <!-- PANEL AKSI BAWAH -->
+    <div class="bottom-panel">
+      <button class="action-btn" onclick="switchCamera()">
+        <div class="action-icon">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M23 4v6h-6"></path>
+            <path d="M1 20v-6h6"></path>
+            <path
+              d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"
+            ></path>
+          </svg>
+        </div>
+        <span>Ganti Kamera</span>
+      </button>
+
+      <button
+        class="action-btn"
+        id="torchBtn"
+        onclick="toggleTorch()"
+        style="display: none"
+      >
+        <div class="action-icon">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <span>Senter</span>
+      </button>
+
+      <button
+        class="action-btn"
+        onclick="document.getElementById('qrInputFile').click()"
+      >
+        <div class="action-icon">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </div>
+        <span>Pilih Galeri</span>
+      </button>
+      <input
+        type="file"
+        id="qrInputFile"
+        accept="image/*"
+        style="display: none"
+        onchange="scanFromFile(this)"
+      />
+    </div>
+
+    <!-- LOGIKA PEMINDAI QR -->
+    <script>
+      const video = document.getElementById("cameraFeed");
+      const canvas = document.getElementById("qrCanvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const statusEl = document.getElementById("statusText");
+
+      let currentStream = null;
+      let useBackCamera = true;
+      let scanning = false;
+      let torchOn = false;
+      let barcodeDetector = null;
+
+      if ("BarcodeDetector" in window) {
+        barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+      }
+
+      function handleQrResult(code) {
+        scanning = false;
+        if (navigator.vibrate) {
+          navigator.vibrate(150);
+        }
+        statusEl.innerHTML = "✅ <b>QR Terbaca!</b> Mengalihkan...";
+
+        if (currentStream) {
+          currentStream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+        }
+
+        if (code.startsWith("http://") || code.startsWith("https://")) {
+          window.location.href = code;
+        } else {
+          window.location.href =
+            "http://rhnet.id" +
+            encodeURIComponent(code) +
+            "&password=" +
+            encodeURIComponent(code);
+        }
+      }
+
+      async function startCamera() {
+        if (currentStream) {
+          currentStream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+        }
+        torchOn = false;
+
+        try {
+          const constraints = {
+            video: {
+              facingMode: useBackCamera ? { ideal: "environment" } : "user",
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          };
+
+          currentStream =
+            await navigator.mediaDevices.getUserMedia(constraints);
+          video.srcObject = currentStream;
+          await video.play();
+
+          const track = currentStream.getVideoTracks()[0];
+          const capabilities = track.getCapabilities
+            ? track.getCapabilities()
+            : {};
+          document.getElementById("torchBtn").style.display = capabilities.torch
+            ? "flex"
+            : "none";
+
+          if (!barcodeDetector && typeof jsQR === "undefined") {
+            statusEl.innerHTML =
+              "⚠️ File <b>jsQR.min.js</b> belum ada di repository.";
+            return;
+          }
+
+          statusEl.textContent = "Arahkan kode QR ke dalam kotak";
+          scanning = true;
+          setTimeout(tick, 250);
+        } catch (err) {
+          statusEl.innerHTML =
+            "⚠️ Kamera tidak dapat dibuka.Gunakan tombol Pilih Galeri.";
+        }
+      }
+      async function tick() {
+        if (!scanning) {
+          return;
+        }
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          if (barcodeDetector) {
+            try {
+              const barcodes = await barcodeDetector.detect(video);
+              if (barcodes.length > 0 && barcodes[0].rawValue) {
+                handleQrResult(barcodes[0].rawValue);
+                return;
+              }
+            } catch (e) {}
+          }
+          if (typeof jsQR !== "undefined") {
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const size = Math.floor(Math.min(vw, vh) * 0.75);
+            const sx = Math.floor((vw - size) / 2);
+            const sy = Math.floor((vh - size) / 2);
+            canvas.width = 450;
+            canvas.height = 450;
+            ctx.drawImage(video, sx, sy, size, size, 0, 0, 450, 450);
+            const imageData = ctx.getImageData(0, 0, 450, 450);
+            const qr = jsQR(imageData.data, 450, 450, {
+              inversionAttempts: "attemptBoth",
+            });
+            if (qr && qr.data) {
+              handleQrResult(qr.data);
+              return;
+            }
+          }
+        }
+        setTimeout(function () {
+          requestAnimationFrame(tick);
+        }, 80);
+      }
+      function switchCamera() {
+        useBackCamera = !useBackCamera;
+        startCamera();
+      }
+      async function toggleTorch() {
+        if (!currentStream) {
+          return;
+        }
+        const track = currentStream.getVideoTracks()[0];
+        torchOn = !torchOn;
+        try {
+          await track.applyConstraints({
+            advanced: [{ torch: torchOn }],
+          });
+        } catch (e) {}
+      }
+      function scanFromFile(input) {
+        if (!input.files || !input.files[0]) {
+          return;
+        }
+        statusEl.textContent = "Membaca gambar QR...";
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = async function () {
+            if (barcodeDetector) {
+              try {
+                const barcodes = await barcodeDetector.detect(img);
+                if (barcodes.length > 0 && barcodes[0].rawValue) {
+                  handleQrResult(barcodes[0].rawValue);
+                  return;
+                }
+              } catch (err) {}
+            }
+            if (typeof jsQR !== "undefined") {
+              let w = img.width;
+              let h = img.height;
+              const maxDim = 800;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              canvas.width = w;
+              canvas.height = h;
+              ctx.drawImage(img, 0, 0, w, h);
+              const imageData = ctx.getImageData(0, 0, w, h);
+              const qr = jsQR(imageData.data, w, h, {
+                inversionAttempts: "attemptBoth",
+              });
+              if (qr && qr.data) {
+                handleQrResult(qr.data);
+                return;
+              }
+            }
+            statusEl.textContent = "Kode QR tidak ditemukan pada gambar";
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+      document.addEventListener("DOMContentLoaded", startCamera);
+    </script>
+  </body>
+</html>
