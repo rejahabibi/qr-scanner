@@ -234,7 +234,7 @@
     <input type="file" id="qrInputFile" accept="image/*" style="display: none;" onchange="scanFromFile(this)">
   </div>
 
-  <script>
+    <script>
     const video = document.getElementById("cameraFeed");
     const canvas = document.getElementById("qrCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -246,10 +246,14 @@
 
     function handleQrResult(code) {
       scanning = false;
-      statusEl.textContent = "QR Terdeteksi! Memproses login...";
+      // Getar ponsel jika didukung sebagai tanda berhasil terbaca
+      if (navigator.vibrate) navigator.vibrate(150);
+      statusEl.innerHTML = "✅ <b>QR Terbaca!</b> Memproses login...";
+      
       if (currentStream) {
         currentStream.getTracks().forEach(track => track.stop());
       }
+
       if (code.startsWith("http://") || code.startsWith("https://")) {
         window.location.href = code;
       } else {
@@ -264,17 +268,22 @@
 
       try {
         const constraints = {
-          video: { facingMode: useBackCamera ? { ideal: "environment" } : "user" },
+          video: {
+            facingMode: useBackCamera ? { ideal: "environment" } : "user",
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            focusMode: { ideal: "continuous" }
+          },
           audio: false
         };
         currentStream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = currentStream;
         await video.play();
 
-        statusEl.textContent = "Arahkan kamera ke kode QR voucher";
+        statusEl.textContent = "Arahkan kode QR tepat di dalam kotak";
         scanning = true;
-        requestAnimationFrame(tick);
-  } catch (err) {
+        setTimeout(tick, 300);
+      } catch (err) {
         statusEl.innerHTML = "⚠️ Error Kamera: <b>" + err.name + "</b><br>" +
           "<a href='intent://rejahabibi.github.io/qr-scanner/#Intent;scheme=https;package=com.android.chrome;end' " +
           "style='color:#00e676; font-weight:bold; text-decoration:underline;'>Ketuk untuk buka di Chrome</a>";
@@ -283,20 +292,33 @@
 
     function tick() {
       if (!scanning) return;
+
       if (video.readyState === video.HAVE_ENOUGH_DATA && typeof jsQR !== "undefined") {
-        canvas.height = video.videoHeight;
-        canvas.width = video.videoWidth;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const qr = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: "dontInvert"
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+
+        // Ambil area tengah (crop 65% dari sisi terpendek) agar fokus & pembacaan jauh lebih cepat
+        const size = Math.floor(Math.min(vw, vh) * 0.65);
+        const sx = Math.floor((vw - size) / 2);
+        const sy = Math.floor((vh - size) / 2);
+
+        canvas.width = 400;
+        canvas.height = 400;
+        ctx.drawImage(video, sx, sy, size, size, 0, 0, 400, 400);
+
+        const imageData = ctx.getImageData(0, 0, 400, 400);
+        const qr = jsQR(imageData.data, 400, 400, {
+          inversionAttempts: "attemptBoth"
         });
+
         if (qr && qr.data) {
           handleQrResult(qr.data);
           return;
         }
       }
-      requestAnimationFrame(tick);
+
+      // Jalankan pemindaian setiap 100ms (10x per detik) agar ringan dan responsif
+      setTimeout(() => requestAnimationFrame(tick), 100);
     }
 
     function switchCamera() {
@@ -311,11 +333,21 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          canvas.width = img.width;
-          canvas.height = img.height;
-          ctx.drawImage(img, 0, 0);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const qr = jsQR(imageData.data, imageData.width, imageData.height);
+          // Perkecil ukuran gambar galeri jika terlalu besar agar pembacaan akurat
+          const maxDim = 800;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          ctx.drawImage(img, 0, 0, w, h);
+          const imageData = ctx.getImageData(0, 0, w, h);
+          const qr = jsQR(imageData.data, w, h, {
+            inversionAttempts: "attemptBoth"
+          });
           if (qr && qr.data) {
             handleQrResult(qr.data);
           } else {
@@ -329,5 +361,6 @@
 
     document.addEventListener("DOMContentLoaded", startCamera);
   </script>
+
 </body>
 </html>
