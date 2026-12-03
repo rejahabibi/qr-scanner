@@ -440,7 +440,11 @@
           setTimeout(tick, 250);
         } catch (err) {
           statusEl.innerHTML =
-            "⚠️ Kamera tidak dapat dibuka. Gunakan tombol Pilih Galeri.";
+            "⚠️ Kamera diblokir oleh pop-up Wi-Fi.<br>" +
+            "<a href='intent://rejahabibi.github.io/qr-scanner/#Intent;scheme=https;package=com.android.chrome;end' " +
+            "style='display:inline-block; margin-top:8px; padding:6px 14px; background:#00e676; color:#000; border-radius:20px; font-weight:bold; text-decoration:none;'>" +
+            "Buka di Google Chrome</a><br>" +
+            "<span style='font-size:0.75rem; color:#9ca3af;'>Atau gunakan tombol <b>Pilih Galeri</b> di bawah</span>";
         }
       }
       async function tick() {
