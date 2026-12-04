@@ -9,21 +9,34 @@
     <title>Pindai QR - RHNET.ID</title>
     <script src="./jsQR.min.js"></script>
     <style>
+      :root {
+        --bg-dark: #07090e;
+        --surface-glass: rgba(18, 22, 33, 0.72);
+        --border-subtle: rgba(255, 255, 255, 0.12);
+        --accent-primary: #10b981; /* Emerald Fintech */
+        --accent-glow: rgba(16, 185, 129, 0.45);
+        --text-primary: #f8fafc;
+        --text-secondary: #94a3b8;
+      }
+
       * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
         font-family:
-          system-ui,
+          "Inter",
           -apple-system,
-          Segoe UI,
+          BlinkMacSystemFont,
+          "SF Pro Display",
+          "Segoe UI",
           Roboto,
           sans-serif;
+        -webkit-tap-highlight-color: transparent;
       }
 
       body {
-        background-color: #0b0e14;
-        color: #ffffff;
+        background-color: var(--bg-dark);
+        color: var(--text-primary);
         height: 100vh;
         height: 100dvh;
         display: flex;
@@ -31,43 +44,64 @@
         overflow: hidden;
       }
 
-      /* HEADER ALA M-BANKING */
+      /* HEADER TRANSPARAN MENGAMBANG (FLOATING GLASS) */
       .header {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 16px 20px;
-        background: rgba(11, 14, 20, 0.85);
-        backdrop-filter: blur(12px);
-        z-index: 20;
+        padding: calc(16px + env(safe-area-inset-top)) 20px 16px;
+        background: linear-gradient(
+          180deg,
+          rgba(7, 9, 14, 0.85) 0%,
+          rgba(7, 9, 14, 0) 100%
+        );
+        z-index: 30;
       }
 
       .btn-back {
-        background: rgba(255, 255, 255, 0.12);
-        border: none;
-        color: #ffffff;
-        width: 40px;
-        height: 40px;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-primary);
+        width: 42px;
+        height: 42px;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+      }
+
+      .btn-back:active {
+        transform: scale(0.92);
+        background: rgba(255, 255, 255, 0.2);
       }
 
       .header-title {
-        font-size: 1.05rem;
+        font-size: 1rem;
         font-weight: 600;
-        letter-spacing: 0.3px;
+        letter-spacing: -0.01em;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
       }
 
       .badge-qris {
-        background: linear-gradient(135deg, #00c853, #009624);
-        padding: 5px 12px;
-        border-radius: 20px;
-        font-size: 0.72rem;
+        background: rgba(16, 185, 129, 0.16);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #34d399;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.7rem;
         font-weight: 700;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
       }
 
       /* AREA KAMERA UTAMA */
@@ -84,15 +118,14 @@
 
       #cameraFeed {
         position: absolute;
-        top: 0;
-        left: 0;
+        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
         z-index: 1;
       }
 
-      /* BINGKAI FOKUS PEMINDAI */
+      /* OVERLAY PEMINDAI */
       .scan-overlay {
         position: relative;
         z-index: 10;
@@ -103,106 +136,146 @@
         pointer-events: none;
         width: 100%;
         height: 100%;
-        padding: 0 20px;
+        padding: 0 24px;
       }
 
+      /* KOTAK PINDAI DENGAN EFEK MASKING GELAP DI SEKELILINGNYA */
       .scan-box {
         position: relative;
-        width: 245px;
-        height: 245px;
-        border-radius: 26px;
-        border: 1px solid rgba(0, 230, 118, 0.35);
-        background: transparent;
+        width: 260px;
+        height: 260px;
+        border-radius: 32px;
+        /* Efek fokus ala kamera iPhone / Revolut: area luar otomatis menggelap */
+        box-shadow: 0 0 0 9999px rgba(7, 9, 14, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+        transition: transform 0.3s ease;
       }
 
+      /* SUDUT BINGKAI PRESISI */
       .corner {
         position: absolute;
-        width: 38px;
-        height: 38px;
-        border: 4px solid #00e676;
+        width: 42px;
+        height: 42px;
+        border: 3.5px solid var(--accent-primary);
+        filter: drop-shadow(0 0 8px var(--accent-glow));
+        z-index: 3;
       }
 
       .tl {
-        top: -2px;
-        left: -2px;
+        top: 0;
+        left: 0;
         border-right: none;
         border-bottom: none;
-        border-top-left-radius: 22px;
+        border-top-left-radius: 30px;
       }
 
       .tr {
-        top: -2px;
-        right: -2px;
+        top: 0;
+        right: 0;
         border-left: none;
         border-bottom: none;
-        border-top-right-radius: 22px;
+        border-top-right-radius: 30px;
       }
 
       .bl {
-        bottom: -2px;
-        left: -2px;
+        bottom: 0;
+        left: 0;
         border-right: none;
         border-top: none;
-        border-bottom-left-radius: 22px;
+        border-bottom-left-radius: 30px;
       }
 
       .br {
-        bottom: -2px;
-        right: -2px;
+        bottom: 0;
+        right: 0;
         border-left: none;
         border-top: none;
-        border-bottom-right-radius: 22px;
+        border-bottom-right-radius: 30px;
       }
 
-      /* ANIMASI GARIS LASER */
+      /* ANIMASI LASER DENGAN GRADASI CAHAYA (RADAR SWEEP) */
       .laser {
         position: absolute;
-        left: 14px;
-        right: 14px;
-        height: 3px;
-        background: linear-gradient(90deg, transparent, #00e676, transparent);
-        box-shadow: 0 0 14px #00e676;
-        border-radius: 4px;
-        animation: scanMove 2.2s infinite ease-in-out;
+        left: 0;
+        right: 0;
+        height: 48px;
+        background: linear-gradient(
+          180deg,
+          rgba(16, 185, 129, 0) 0%,
+          rgba(16, 185, 129, 0.25) 92%,
+          #34d399 100%
+        );
+        border-bottom: 2px solid #6ee7b7;
+        box-shadow: 0 4px 16px var(--accent-glow);
+        animation: scanSweep 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        z-index: 2;
       }
 
-      @keyframes scanMove {
-        0%,
-        100% {
-          top: 18px;
-          opacity: 0.4;
+      @keyframes scanSweep {
+        0% {
+          top: -48px;
+          opacity: 0;
         }
-        50% {
-          top: 222px;
+        15% {
           opacity: 1;
         }
+        85% {
+          opacity: 1;
+        }
+        100% {
+          top: 260px;
+          opacity: 0;
+        }
       }
 
+      /* PILL INSTRUKSI MENGAMBANG */
       .scan-hint {
-        margin-top: 26px;
-        background: rgba(20, 25, 35, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        padding: 10px 18px;
-        border-radius: 24px;
-        font-size: 0.82rem;
-        color: #e2e8f0;
+        margin-top: 28px;
+        background: var(--surface-glass);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border-subtle);
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--text-primary);
         text-align: center;
         pointer-events: auto;
-        max-width: 320px;
+        max-width: 300px;
         line-height: 1.4;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
       }
 
-      /* PANEL TOMBOL BAWAH */
+      /* PANEL BAWAH (DOCK STYLE) */
       .bottom-panel {
-        background-color: #131722;
-        padding: 18px 24px 26px;
-        border-top-left-radius: 26px;
-        border-top-right-radius: 26px;
+        position: relative;
+        background: rgba(15, 19, 29, 0.92);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border-top: 1px solid var(--border-subtle);
+        padding: 20px 28px calc(24px + env(safe-area-inset-bottom));
+        border-top-left-radius: 28px;
+        border-top-right-radius: 28px;
         display: flex;
-        justify-content: space-around;
+        justify-content: space-evenly;
         align-items: center;
-        z-index: 20;
-        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+        z-index: 30;
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+      }
+
+      /* GARIS INDIKATOR HANDLE DI ATAS PANEL BAWAH */
+      .bottom-panel::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
       }
 
       .action-btn {
@@ -212,27 +285,137 @@
         gap: 8px;
         background: none;
         border: none;
-        color: #cbd5e1;
-        font-size: 0.78rem;
+        color: var(--text-secondary);
+        font-size: 0.76rem;
+        font-weight: 500;
+        letter-spacing: 0.01em;
         cursor: pointer;
+        transition: color 0.2s ease;
+      }
+
+      .action-btn:hover,
+      .action-btn:active {
+        color: var(--text-primary);
       }
 
       .action-icon {
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        background-color: #1e2536;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        width: 52px;
+        height: 52px;
+        border-radius: 18px; /* Squircle modern ala iOS / Fintech */
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border-subtle);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #00e676;
-        transition: transform 0.15s ease;
+        color: var(--text-primary);
+        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
       }
 
       .action-btn:active .action-icon {
         transform: scale(0.92);
-        background-color: #283147;
+        background: rgba(16, 185, 129, 0.18);
+        border-color: rgba(16, 185, 129, 0.45);
+        color: #34d399;
+      }
+
+      /* WADAH PESAN TANPA BORDER & BACKGROUND */
+      .scan-hint {
+        margin-top: 24px;
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border: none;
+        box-shadow: none;
+        padding: 8px 16px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        text-align: center;
+        pointer-events: auto;
+        max-width: 300px;
+        line-height: 1.45;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85); /* Menjaga teks tetap terbaca jelas */
+      }
+
+      /* KARTU PERINGATAN KAMERA (BERSIH TANPA KOTAK) */
+      .camera-fallback-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        background: transparent;
+        border: none;
+        padding: 4px 0;
+        max-width: 280px;
+      }
+
+      /* IKON KAMERA TANPA KOTAK BACKGROUND & BORDER */
+      .fallback-icon {
+        width: auto;
+        height: auto;
+        background: transparent;
+        border: none;
+        color: #fbbf24;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 8px;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+      }
+
+      .fallback-title {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: #f8fafc;
+        letter-spacing: -0.01em;
+        margin-bottom: 4px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      }
+
+      .fallback-desc {
+        font-size: 0.76rem;
+        color: #cbd5e1;
+        line-height: 1.45;
+        margin-bottom: 14px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      }
+
+      /* TOMBOL UTAMA TETAP SOLID AGAR MUDAH DIKLIK */
+      .btn-chrome-modern {
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 18px;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: #04130d;
+        border: none;
+        border-radius: 14px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        transition:
+          transform 0.15s ease,
+          filter 0.15s ease;
+      }
+
+      .btn-chrome-modern:active {
+        transform: scale(0.96);
+      }
+
+      .fallback-divider {
+        margin-top: 12px;
+        font-size: 0.72rem;
+        color: #cbd5e1;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      }
+
+      .fallback-divider b {
+        color: #ffffff;
+        font-weight: 600;
       }
     </style>
   </head>
@@ -479,12 +662,43 @@
           scanning = true;
           setTimeout(tick, 250);
         } catch (err) {
-          statusEl.innerHTML =
-            "⚠️ Kamera diblokir oleh pop-up Wi-Fi.<br>" +
-            "<button type='button' onclick='bukaDiChromeTerikat()' " +
-            "style='display:inline-block; margin-top:8px; padding:8px 16px; background:#00e676; color:#000; border:none; border-radius:20px; font-weight:bold; cursor:pointer;'>" +
-            "Buka di Google Chrome</button><br>" +
-            "<span style='font-size:0.75rem; color:#9ca3af;'>Atau gunakan tombol <b>Pilih Galeri</b> di bawah</span>";
+          // Deteksi tipe error agar pesan lebih akurat (diblokir Captive Portal vs izin ditolak)
+          const isBlockedByPortal =
+            err?.name === "NotAllowedError" ||
+            err?.name === "SecurityError" ||
+            window.navigator?.standalone === false;
+
+          const titleText = isBlockedByPortal
+            ? "Akses Kamera Dibatasi"
+            : "Kamera Tidak Tersedia";
+
+          const descText = isBlockedByPortal
+            ? "Browser pop-up Wi-Fi memblokir akses kamera. Lanjutkan di browser utama untuk memindai."
+            : "Pastikan izin kamera aktif atau unggah gambar QR secara manual.";
+
+          statusEl.innerHTML = `
+    <div class="camera-fallback-card">
+      <div class="fallback-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+          <line x1="2" y1="2" x2="22" y2="22"/>
+        </svg>
+      </div>
+      <div class="fallback-title">${titleText}</div>
+      <div class="fallback-desc">${descText}</div>
+      <button type="button" class="btn-chrome-modern" onclick="bukaDiChromeTerikat()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <circle cx="12" cy="12" r="4"/>
+          <line x1="21.17" y1="8" x2="12" y2="8"/>
+          <line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
+          <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+        </svg>
+        <span>Buka di Google Chrome</span>
+      </button>
+      
+    </div>
+  `;
         }
       }
 
