@@ -7,649 +7,370 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
     <title>Pindai QR - RHNET.ID</title>
-    <script src="./jsQR.min.js"></script>
+    <!-- Library jsQR lokal (pastikan file jsQR.min.js ada di folder repo yang sama) -->
+    <script src="jsQR.min.js"></script>
     <style>
       :root {
-        --bg-dark: #06080c;
-        --glass-black: rgba(10, 12, 18, 0.72);
-        --border-glass: rgba(255, 255, 255, 0.12);
-        --accent-primary: #10b981;
-        --accent-glow: rgba(16, 185, 129, 0.45);
-        --text-primary: #f8fafc;
-        --text-secondary: #94a3b8;
+        --bg-dark: #0f172a;
+        --card-bg: rgba(30, 41, 59, 0.75);
+        --primary: #2563eb;
+        --primary-glow: #38bdf8;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
       }
 
       * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
-        font-family:
-          "Inter",
-          -apple-system,
-          BlinkMacSystemFont,
-          "SF Pro Display",
-          "Segoe UI",
-          Roboto,
-          sans-serif;
-        -webkit-tap-highlight-color: transparent;
+        font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       }
 
       body {
-        background-color: var(--bg-dark);
-        color: var(--text-primary);
-        height: 100vh;
-        height: 100dvh;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background-color: #132b7d;
+        background-image:
+          radial-gradient(
+            circle 140px at 15% 95%,
+            rgba(82, 224, 146, 0.35) 0%,
+            transparent 100%
+          ),
+          radial-gradient(
+            circle 180px at 90% 15%,
+            rgba(84, 130, 245, 0.35) 0%,
+            transparent 100%
+          ),
+          linear-gradient(135deg, #0f2167 0%, #1c3faa 50%, #1e40af 100%);
+        color: var(--text-main);
         display: flex;
         flex-direction: column;
-        overflow: hidden;
-      }
-
-      /* HEADER TRANSPARAN MENGAMBANG */
-      .header {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: calc(16px + env(safe-area-inset-top)) 20px 16px;
-        background: linear-gradient(
-          180deg,
-          rgba(6, 8, 12, 0.85) 0%,
-          rgba(6, 8, 12, 0) 100%
-        );
-        z-index: 30;
-      }
-
-      .btn-back {
-        background: rgba(255, 255, 255, 0.08);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid var(--border-glass);
-        color: var(--text-primary);
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        display: flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
-        transition:
-          transform 0.18s ease,
-          background 0.18s ease;
+        padding: 16px;
       }
 
-      .btn-back:active {
-        transform: scale(0.92);
-        background: rgba(255, 255, 255, 0.18);
-      }
-
-      .header-title {
-        font-size: 1rem;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
-      }
-
-      .badge-qris {
-        background: rgba(16, 185, 129, 0.15);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(16, 185, 129, 0.38);
-        color: #34d399;
-        padding: 6px 14px;
-        border-radius: 999px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      /* AREA KAMERA PENUH (FULL BLEED) */
       .scanner-container {
-        position: relative;
-        flex: 1;
         width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        max-width: 420px;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 24px;
+        padding: 22px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        text-align: center;
+      }
+
+      .brand-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.15);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        border-radius: 999px;
+        margin-bottom: 8px;
+      }
+
+      h1 {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 16px;
+        color: #ffffff;
+      }
+
+      .viewport-wrapper {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        background: #020617;
+        border-radius: 18px;
         overflow: hidden;
-        background-color: #000000;
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        margin-bottom: 14px;
       }
 
       #cameraFeed {
-        position: absolute;
-        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
-        z-index: 1;
+        display: block;
       }
 
-      /* OVERLAY PEMINDAI */
-      .scan-overlay {
-        position: relative;
-        z-index: 10;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
+      /* Kotak bidik QR */
+      .scan-frame {
+        position: absolute;
+        inset: 14%;
+        border: 2px solid rgba(56, 189, 248, 0.85);
+        border-radius: 16px;
+        box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.45);
         pointer-events: none;
-        width: 100%;
-        height: 100%;
-        padding: 0 24px 70px; /* Memberi ruang agar seimbang dengan navbar bawah */
       }
 
-      /* KOTAK FOKUS DENGAN EFEK GELAP DI LUAR KOTAK (SPOTLIGHT) */
-      .scan-box {
-        position: relative;
-        width: 255px;
-        height: 255px;
-        border-radius: 32px;
-        box-shadow: 0 0 0 9999px rgba(6, 8, 12, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        overflow: hidden;
-      }
-
-      /* SUDUT BINGKAI PRESISI */
-      .corner {
-        position: absolute;
-        width: 40px;
-        height: 40px;
-        border: 3.5px solid var(--accent-primary);
-        filter: drop-shadow(0 0 8px var(--accent-glow));
-        z-index: 3;
-      }
-
-      .tl {
-        top: 0;
-        left: 0;
-        border-right: none;
-        border-bottom: none;
-        border-top-left-radius: 30px;
-      }
-
-      .tr {
-        top: 0;
-        right: 0;
-        border-left: none;
-        border-bottom: none;
-        border-top-right-radius: 30px;
-      }
-
-      .bl {
-        bottom: 0;
-        left: 0;
-        border-right: none;
-        border-top: none;
-        border-bottom-left-radius: 30px;
-      }
-
-      .br {
-        bottom: 0;
-        right: 0;
-        border-left: none;
-        border-top: none;
-        border-bottom-right-radius: 30px;
-      }
-
-      /* ANIMASI LASER RADAR SWEEP */
-      .laser {
+      .scan-line {
         position: absolute;
         left: 0;
         right: 0;
-        height: 46px;
+        height: 2px;
         background: linear-gradient(
-          180deg,
-          rgba(16, 185, 129, 0) 0%,
-          rgba(16, 185, 129, 0.25) 92%,
-          #34d399 100%
+          90deg,
+          transparent,
+          #38bdf8,
+          #4ade80,
+          transparent
         );
-        border-bottom: 2px solid #6ee7b7;
-        box-shadow: 0 4px 16px var(--accent-glow);
-        animation: scanSweep 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-        z-index: 2;
+        box-shadow: 0 0 8px #38bdf8;
+        animation: scanMove 2.2s infinite ease-in-out;
       }
 
-      @keyframes scanSweep {
-        0% {
-          top: -46px;
-          opacity: 0;
-        }
-        15% {
-          opacity: 1;
-        }
-        85% {
-          opacity: 1;
-        }
+      @keyframes scanMove {
+        0%,
         100% {
-          top: 255px;
-          opacity: 0;
+          top: 6%;
+        }
+        50% {
+          top: 92%;
         }
       }
 
-      /* INSTRUKSI BERSIH TANPA BORDER & BACKGROUND */
-      .scan-hint {
-        margin-top: 24px;
-        background: transparent;
-        border: none;
-        box-shadow: none;
-        padding: 6px 12px;
-        font-size: 0.82rem;
-        font-weight: 500;
-        color: var(--text-primary);
-        text-align: center;
-        pointer-events: auto;
-        max-width: 300px;
-        line-height: 1.45;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      #statusText {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+        min-height: 20px;
+        line-height: 1.4;
       }
 
-      /* FALLBACK KAMERA (TANPA KOTAK/BORDER) */
-      .camera-fallback-card {
+      .controls-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .btn-control {
         display: flex;
         flex-direction: column;
         align-items: center;
-        text-align: center;
-        background: transparent;
-        border: none;
-        max-width: 280px;
-      }
-
-      .fallback-icon {
-        background: transparent;
-        border: none;
-        color: #fbbf24;
-        display: flex;
-        align-items: center;
         justify-content: center;
-        margin-bottom: 8px;
-        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
-      }
-
-      .fallback-title {
-        font-size: 0.92rem;
-        font-weight: 600;
-        color: #f8fafc;
-        margin-bottom: 4px;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
-      }
-
-      .fallback-desc {
-        font-size: 0.76rem;
-        color: #cbd5e1;
-        line-height: 1.45;
-        margin-bottom: 14px;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
-      }
-
-      .btn-chrome-modern {
-        width: 100%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 11px 18px;
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        color: #04130d;
-        border: none;
-        border-radius: 14px;
-        font-size: 0.82rem;
-        font-weight: 700;
-        cursor: pointer;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-        transition:
-          transform 0.15s ease,
-          filter 0.15s ease;
-      }
-
-      .btn-chrome-modern:active {
-        transform: scale(0.96);
-      }
-
-      .fallback-divider {
-        margin-top: 12px;
-        font-size: 0.72rem;
-        color: #cbd5e1;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
-      }
-
-      .fallback-divider b {
-        color: #ffffff;
-        font-weight: 600;
-      }
-
-      /* NAVBAR BAWAH HITAM KACA (DARK FROSTED GLASS) */
-      .bottom-panel {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background: var(--glass-black);
-        backdrop-filter: blur(28px) saturate(160%);
-        -webkit-backdrop-filter: blur(28px) saturate(160%);
-        border-top: 1px solid rgba(255, 255, 255, 0.14);
-        padding: 22px 28px calc(24px + env(safe-area-inset-bottom));
-        border-top-left-radius: 28px;
-        border-top-right-radius: 28px;
-        display: flex;
-        justify-content: space-evenly;
-        align-items: center;
-        z-index: 30;
-        box-shadow:
-          0 -12px 40px rgba(0, 0, 0, 0.65),
-          inset 0 1px 0 rgba(255, 255, 255, 0.15); /* Kilau tipis di bibir kaca atas */
-      }
-
-      /* INDIKATOR GESER (PILL HANDLE) DI ATAS NAVBAR */
-      .bottom-panel::before {
-        content: "";
-        position: absolute;
-        top: 9px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 36px;
-        height: 4px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.22);
-      }
-
-      .action-btn {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        background: none;
-        border: none;
-        color: var(--text-secondary);
-        font-size: 0.76rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: color 0.2s ease;
-      }
-
-      .action-btn:hover,
-      .action-btn:active {
-        color: var(--text-primary);
-      }
-
-      /* IKON TOMBOL KACA TRANSPARAN */
-      .action-icon {
-        width: 52px;
-        height: 52px;
-        border-radius: 18px;
-        background: rgba(255, 255, 255, 0.06);
+        gap: 6px;
+        padding: 12px 8px;
+        background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.12);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-primary);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        border-radius: 14px;
+        color: #f8fafc;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
       }
 
-      .action-btn:active .action-icon {
-        transform: scale(0.92);
-        background: rgba(16, 185, 129, 0.2);
-        border-color: rgba(16, 185, 129, 0.45);
-        color: #34d399;
-      }
-      /* WADAH PESAN TANPA BORDER & BACKGROUND */
-      .scan-hint {
-        margin-top: 24px;
-        background: transparent;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        border: none;
-        box-shadow: none;
-        padding: 8px 16px;
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: var(--text-primary);
-        text-align: center;
-        pointer-events: auto;
-        max-width: 300px;
-        line-height: 1.45;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      .btn-control:hover {
+        background: rgba(255, 255, 255, 0.16);
+        transform: translateY(-1px);
       }
 
-      /* KARTU PERINGATAN KAMERA (BERSIH TANPA KOTAK) */
+      .btn-control:active {
+        transform: scale(0.96);
+      }
+
+      .btn-control svg {
+        width: 20px;
+        height: 20px;
+        color: #38bdf8;
+      }
+
+      /* Kartu Fallback jika kamera diblokir Captive Portal */
       .camera-fallback-card {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        background: rgba(30, 41, 59, 0.9);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        border-radius: 16px;
+        padding: 16px;
+        margin-top: 6px;
         text-align: center;
-        background: transparent;
-        border: none;
-        padding: 4px 0;
-        max-width: 280px;
       }
 
-      /* IKON KAMERA SELARAS DENGAN WARNA BINGKAI PEMINDAI */
       .fallback-icon {
-        width: auto;
-        height: auto;
-        background: transparent;
-        border: none;
-        color: #34d399; /* Selaras dengan warna aksen hijau emerald kamera */
+        width: 42px;
+        height: 42px;
+        margin: 0 auto 10px;
+        border-radius: 50%;
+        background: rgba(248, 113, 113, 0.15);
+        color: #f87171;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 8px;
-        filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.45));
       }
 
       .fallback-title {
-        font-size: 0.92rem;
-        font-weight: 600;
-        color: var(--text-primary);
-        letter-spacing: -0.01em;
-        margin-bottom: 4px;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+        font-size: 15px;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 6px;
       }
 
       .fallback-desc {
-        font-size: 0.76rem;
-        color: var(--text-secondary);
-        line-height: 1.45;
+        font-size: 12px;
+        color: #cbd5e1;
         margin-bottom: 14px;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+        line-height: 1.45;
       }
 
-      /* TOMBOL UTAMA SELARAS DENGAN GRADASI & GLOW KAMERA */
       .btn-chrome-modern {
         width: 100%;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        padding: 11px 18px;
-        background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-        color: #03150e;
+        padding: 12px 16px;
         border: none;
-        border-radius: 14px;
-        font-size: 0.82rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-        cursor: pointer;
-        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.32);
-        transition:
-          transform 0.15s ease,
-          box-shadow 0.15s ease,
-          filter 0.15s ease;
-      }
-
-      .btn-chrome-modern:hover {
-        filter: brightness(1.06);
-        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45);
-      }
-
-      .btn-chrome-modern:active {
-        transform: scale(0.96);
-      }
-
-      .fallback-divider {
-        margin-top: 12px;
-        font-size: 0.72rem;
-        color: var(--text-secondary);
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
-      }
-
-      .fallback-divider b {
-        color: #34d399; /* Sorotan teks selaras dengan warna laser & ikon kamera */
+        border-radius: 12px;
+        font-size: 13px;
         font-weight: 600;
+        color: #ffffff;
+        background: linear-gradient(135deg, #0072ff 0%, #00c6ff 100%);
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 114, 255, 0.35);
       }
     </style>
   </head>
   <body>
-    <!-- HEADER -->
-    <div class="header">
-      <button
-        class="btn-back"
-        onclick="window.location.href = 'http://rhnet.id'"
-        aria-label="Kembali"
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M19 12H5"></path>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-      </button>
-      <div class="header-title">Pindai Kode QR</div>
-      <div class="badge-qris">RHNET.ID QR</div>
-    </div>
-
-    <!-- KAMERA & BINGKAI SCANNER -->
     <div class="scanner-container">
-      <video id="cameraFeed" autoplay playsinline muted></video>
+      <div class="brand-badge">RHNET.ID QR</div>
+      <h1>Pindai Kode QR</h1>
+
+      <div class="viewport-wrapper">
+        <video id="cameraFeed" playsinline muted></video>
+        <div class="scan-frame">
+          <div class="scan-line"></div>
+        </div>
+      </div>
+
       <canvas id="qrCanvas" style="display: none"></canvas>
 
-      <div class="scan-overlay">
-        <div class="scan-box">
-          <div class="corner tl"></div>
-          <div class="corner tr"></div>
-          <div class="corner bl"></div>
-          <div class="corner br"></div>
-          <div class="laser"></div>
-        </div>
-        <div class="scan-hint" id="statusText">Menyiapkan kamera...</div>
+      <div id="statusText">Menyiapkan kamera...</div>
+
+      <div class="controls-grid">
+        <button type="button" class="btn-control" onclick="switchCamera()">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+            <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="m18 22-3-3 3-3" />
+            <path d="m6 2 3 3-3 3" />
+          </svg>
+          <span>Ganti Kamera</span>
+        </button>
+
+        <button
+          type="button"
+          id="torchBtn"
+          class="btn-control"
+          onclick="toggleTorch()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>Senter</span>
+        </button>
+
+        <label class="btn-control" for="qrFileInput">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+          </svg>
+          <span>Pilih Galeri</span>
+          <input
+            type="file"
+            id="qrFileInput"
+            accept="image/*"
+            style="display: none"
+            onchange="scanFromFile(this)"
+          />
+        </label>
       </div>
-    </div>
-
-    <!-- PANEL AKSI BAWAH -->
-    <div class="bottom-panel">
-      <button class="action-btn" onclick="switchCamera()">
-        <div class="action-icon">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M23 4v6h-6"></path>
-            <path d="M1 20v-6h6"></path>
-            <path
-              d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"
-            ></path>
-          </svg>
-        </div>
-        <span>Ganti Kamera</span>
-      </button>
-
-      <button
-        class="action-btn"
-        id="torchBtn"
-        onclick="toggleTorch()"
-        style="display: none"
-      >
-        <div class="action-icon">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-          </svg>
-        </div>
-        <span>Senter</span>
-      </button>
-
-      <button
-        class="action-btn"
-        onclick="document.getElementById('qrInputFile').click()"
-      >
-        <div class="action-icon">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
-          </svg>
-        </div>
-        <span>Pilih Galeri</span>
-      </button>
-      <input
-        type="file"
-        id="qrInputFile"
-        accept="image/*"
-        style="display: none"
-        onchange="scanFromFile(this)"
-      />
     </div>
 
     <!-- LOGIKA PEMINDAI QR -->
     <script>
-      // 1. Jika halaman sempat tertahan status "offline/terikat" saat perpindahan tab Chrome,
-      // otomatis muat ulang halaman begitu Android mengikat rute Wi-Fi
+      // 1. Muat ulang otomatis begitu rute Wi-Fi aktif setelah perpindahan tab Chrome
       window.addEventListener("online", function () {
         window.location.reload();
       });
 
-      // 2. Pengalihan ke Google Chrome yang aman dari Wi-Fi terikat
+      // 2. Deteksi apakah halaman dibuka di dalam pop-up Wi-Fi terikat (Captive Portal)
+      function isWiFiTerikat() {
+        var ua = navigator.userAgent || "";
+        var isWebView = /CaptiveNetworkSupport|wv|WebView/i.test(ua);
+        var isPopupWindow =
+          window.opener === null && window.history.length <= 2;
+        return isWebView || isPopupWindow;
+      }
+
+      // 3. Pengalihan ke Google Chrome standar yang aman dari Wi-Fi terikat
       function bukaDiChromeTerikat() {
-        var currentUrl = "rejahabibi.github.io/qr-scanner/?v=" + Date.now();
+        var rawUrl =
+          window.location.hostname.indexOf("github.io") !== -1
+            ? window.location.href
+            : "https://github.io";
+
+        var cleanUrl = rawUrl.replace(/^https?:\/\//i, "");
+        var ua = navigator.userAgent || "";
+        var isAndroid = /Android/i.test(ua);
         var isIOS =
-          /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+          /iPad|iPhone|iPod/.test(ua) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-        var intentUrl = isIOS
-          ? "googlechromes://" + currentUrl
-          : "intent://" +
-            currentUrl +
-            "#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;end";
-
-        // Pastikan rute Walled Garden ke GitHub sudah merespons sebelum melempar ke Chrome
-        fetch("https://github.io", {
-          mode: "no-cors",
-          cache: "no-store",
-        }).finally(function () {
+        if (isAndroid) {
+          var intentUrl =
+            "intent://" +
+            cleanUrl +
+            "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
+            encodeURIComponent(rawUrl) +
+            ";end";
           window.location.href = intentUrl;
-        });
+          return;
+        }
+
+        if (isIOS) {
+          window.location.href = "googlechromes://" + cleanUrl;
+          setTimeout(function () {
+            window.location.href = rawUrl;
+          }, 800);
+          return;
+        }
+
+        window.location.href = rawUrl;
+      }
+
+      // Jika dibuka di Wi-Fi terikat, langsung lempar ke Google Chrome standar
+      if (isWiFiTerikat()) {
+        bukaDiChromeTerikat();
       }
 
       const video = document.getElementById("cameraFeed");
@@ -672,7 +393,7 @@
         if (navigator.vibrate) {
           navigator.vibrate(150);
         }
-        statusEl.innerHTML = "QR Terbaca!";
+        statusEl.innerHTML = "QR Terbaca! Mengalihkan login...";
 
         if (currentStream) {
           currentStream.getTracks().forEach(function (track) {
@@ -680,28 +401,17 @@
           });
         }
 
+        // Pastikan URL login hotspot tetap memakai HTTP agar tidak tertahan SSL di MikroTik
         if (code.startsWith("http://") || code.startsWith("https://")) {
           window.location.href = code;
         } else {
-          // Diperbaiki: Menggunakan path /login?username= agar tidak error "Situs tidak dapat dijangkau"
           window.location.href =
-            "http://rhnet.id" +
+            "rhnet.id" +
             encodeURIComponent(code) +
             "&password=" +
             encodeURIComponent(code);
         }
       }
-      // Fungsi pengalihan ke Google Chrome melalui jembatan lokal MikroTik (rhnet.id/qr.html)
-      function bukaDiChromeTerikat() {
-        const isIOS =
-          /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-        const targetUrl = isIOS
-          ? "googlechrome://rhnet.id/qr.html"
-          : "intent://rhnet.id/qr.html#Intent;scheme=http;package=com.android.chrome;action=android.intent.action.VIEW;end";
-
-        window.location.href = targetUrl;
-      }
-
       async function startCamera() {
         if (currentStream) {
           currentStream.getTracks().forEach(function (track) {
@@ -709,7 +419,6 @@
           });
         }
         torchOn = false;
-
         try {
           const constraints = {
             video: {
@@ -719,14 +428,12 @@
             },
             audio: false,
           };
-
           currentStream =
             await navigator.mediaDevices.getUserMedia(constraints);
           video.setAttribute("playsinline", "true");
           video.setAttribute("muted", "true");
           video.srcObject = currentStream;
           await video.play();
-
           const track = currentStream.getVideoTracks()[0];
           const capabilities = track.getCapabilities
             ? track.getCapabilities()
@@ -734,61 +441,77 @@
           document.getElementById("torchBtn").style.display = capabilities.torch
             ? "flex"
             : "none";
-
           if (!barcodeDetector && typeof jsQR === "undefined") {
-            statusEl.innerHTML =
-              "⚠️ File <b>jsQR.min.js</b> belum ada di repository.";
+            statusEl.innerHTML = "⚠️ File jsQR.min.js belum ada di repository.";
             return;
           }
-
           statusEl.textContent = "Arahkan kode QR ke dalam kotak";
           scanning = true;
           setTimeout(tick, 250);
         } catch (err) {
-          // Deteksi tipe error agar pesan lebih akurat (diblokir Captive Portal vs izin ditolak)
           const isBlockedByPortal =
             err?.name === "NotAllowedError" ||
             err?.name === "SecurityError" ||
-            window.navigator?.standalone === false;
-
+            isWiFiTerikat();
           const titleText = isBlockedByPortal
             ? "Akses Kamera Dibatasi"
             : "Kamera Tidak Tersedia";
-
           const descText = isBlockedByPortal
-            ? "Browser pop-up Wi-Fi memblokir akses kamera. Lanjutkan di browser utama untuk memindai."
+            ? "Browser pop-up Wi-Fi memblokir akses kamera. Lanjutkan di Google Chrome untuk memindai."
             : "Pastikan izin kamera aktif atau unggah gambar QR secara manual.";
-
-          statusEl.innerHTML = `
-    <div class="camera-fallback-card">
-      <div class="fallback-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
-          <line x1="2" y1="2" x2="22" y2="22"/>
-        </svg>
-      </div>
-      <div class="fallback-title">${titleText}</div>
-      <div class="fallback-desc">${descText}</div>
-      <button type="button" class="btn-chrome-modern" onclick="bukaDiChromeTerikat()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <circle cx="12" cy="12" r="4"/>
-          <line x1="21.17" y1="8" x2="12" y2="8"/>
-          <line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
-          <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
-        </svg>
-        <span>Buka di Google Chrome</span>
-      </button>
-      
-    </div>
-  `;
+          statusEl.innerHTML = (
+            <div class="camera-fallback-card">
+              {" "}
+              <div class="fallback-icon">
+                {" "}
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  {" "}
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />{" "}
+                  <line x1="2" y1="2" x2="22" y2="22" />{" "}
+                </svg>{" "}
+              </div>{" "}
+              <div class="fallback-title">${titleText}</div>{" "}
+              <div class="fallback-desc">${descText}</div>{" "}
+              <button
+                type="button"
+                class="btn-chrome-modern"
+                onclick="bukaDiChromeTerikat()"
+              >
+                {" "}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  {" "}
+                  <circle cx="12" cy="12" r="10" />{" "}
+                  <circle cx="12" cy="12" r="4" />{" "}
+                  <line x1="21.17" y1="8" x2="12" y2="8" />{" "}
+                  <line x1="3.95" y1="6.06" x2="8.54" y2="14" />{" "}
+                  <line x1="10.88" y1="21.94" x2="15.46" y2="14" />{" "}
+                </svg>{" "}
+                <span>Buka di Google Chrome</span>{" "}
+              </button>{" "}
+            </div>
+          );
         }
       }
-
       async function tick() {
-        if (!scanning) {
-          return;
-        }
+        if (!scanning) return;
         if (video.readyState === video.HAVE_ENOUGH_DATA) {
           if (barcodeDetector) {
             try {
@@ -822,16 +545,12 @@
           requestAnimationFrame(tick);
         }, 80);
       }
-
       function switchCamera() {
         useBackCamera = !useBackCamera;
         startCamera();
       }
-
       async function toggleTorch() {
-        if (!currentStream) {
-          return;
-        }
+        if (!currentStream) return;
         const track = currentStream.getVideoTracks()[0];
         torchOn = !torchOn;
         try {
@@ -840,11 +559,8 @@
           });
         } catch (e) {}
       }
-
       function scanFromFile(input) {
-        if (!input.files || !input.files[0]) {
-          return;
-        }
+        if (!input.files || !input.files[0]) return;
         statusEl.textContent = "Membaca gambar QR...";
         const reader = new FileReader();
         reader.onload = function (e) {
@@ -890,7 +606,6 @@
         };
         reader.readAsDataURL(input.files[0]);
       }
-
       document.addEventListener("DOMContentLoaded", startCamera);
     </script>
   </body>
